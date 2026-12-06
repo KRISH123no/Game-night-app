@@ -1,0 +1,16 @@
+# Deploy with: npx wrangler deploy   (needs Wrangler 4.36 or later)
+name = "game-night-api"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+# Twenty requests a minute from each player's address. A round of any game is
+# one or two requests, so a real group never gets near it.
+[[ratelimits]]
+name = "LIMITER"
+namespace_id = "1001"
+
+  [ratelimits.simple]
+  limit = 20
+  period = 60
+
+# The key is NOT here. Set it once with:  npx wrangler secret put OPENROUTER_API_KEY
