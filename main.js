@@ -1,5 +1,26 @@
 const { app, BrowserWindow, ipcMain } = require('electron')
 const path = require('path')
+const fs = require('fs')
+
+// The OpenRouter key lives outside the code: in the OPENROUTER_API_KEY
+// environment variable, or in a config.json that git ignores. It used to be
+// written into index.html, which put it on GitHub for anyone to read.
+function readApiKey() {
+  if (process.env.OPENROUTER_API_KEY) return process.env.OPENROUTER_API_KEY
+  const places = [
+    path.join(__dirname, 'config.json'),
+    path.join(app.getPath('userData'), 'config.json'),
+  ]
+  for (const place of places) {
+    try {
+      const key = JSON.parse(fs.readFileSync(place, 'utf8')).openrouterKey
+      if (key) return key
+    } catch {
+      // Not there, or not valid JSON: try the next place.
+    }
+  }
+  return null
+}
 
 let win
 
@@ -45,6 +66,7 @@ ipcMain.on('maximize', () => {
   }
 })
 ipcMain.on('close', () => win.close())
+ipcMain.handle('get-api-key', () => readApiKey())
 
 app.whenReady().then(() => {
   createWindow()

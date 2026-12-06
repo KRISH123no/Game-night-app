@@ -272,17 +272,52 @@
         .trim();
     }
 
+    // Game Night's server, which holds the OpenRouter key so players don't need
+    // one (see server/README.md). Leave it empty to call OpenRouter directly with
+    // a key from config.json, which is how it runs before the server exists.
+    const GAME_NIGHT_SERVER = "";
+
     async function streamOpenRouter(promptText, history, systemPrompt, dynPrompt, onChunk) {
-      const API_KEY = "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";
       const msgs = [{ role: "system", content: systemPrompt }, ...history];
       if (dynPrompt) msgs.push({ role: "system", content: dynPrompt });
       msgs.push({ role: "user", content: promptText });
 
-      const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-        method: "POST",
-        headers: { "Authorization": `Bearer ${API_KEY}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ model: "openai/gpt-oss-120b:free", messages: msgs, stream: true })
-      });
+      // The games have nowhere to show an error, so a failure is shown the way
+      // the host's answers are: as text in the conversation.
+      const fail = (message) => {
+        if (onChunk) onChunk(message, message);
+        return message;
+      };
+
+      let res;
+      try {
+        if (GAME_NIGHT_SERVER) {
+          res = await fetch(GAME_NIGHT_SERVER, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ messages: msgs })
+          });
+        } else {
+          // No server yet: the key comes from config.json via main.js. It is
+          // never written in this file.
+          const API_KEY = await window.electronAPI.getApiKey();
+          if (!API_KEY) {
+            return fail("No AI key is set up. Copy config.example.json to config.json and put an OpenRouter key in it.");
+          }
+          res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+            method: "POST",
+            headers: { "Authorization": `Bearer ${API_KEY}`, "Content-Type": "application/json" },
+            body: JSON.stringify({ model: "openai/gpt-oss-120b:free", messages: msgs, stream: true })
+          });
+        }
+      } catch (e) {
+        return fail("Couldn't reach the AI. Check the internet connection and try again.");
+      }
+      if (!res.ok || !res.body) {
+        let reason = "";
+        try { reason = (await res.json()).error || ""; } catch (e) {}
+        return fail(reason || `The AI didn't answer (${res.status}). Try again in a moment.`);
+      }
 
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
