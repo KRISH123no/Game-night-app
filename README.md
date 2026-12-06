@@ -107,3 +107,13 @@ The UI is built around a **SIGINT / military terminal aesthetic** featuring:
 ## 📄 License
 
 MIT
+
+## The AI key
+
+The games are written by a model on OpenRouter, which needs a key. The key is
+never in this repository.
+
+- **To play:** once the server in [`server/`](server/README.md) is online, the
+  app uses it and no key is needed on your machine.
+- **To develop without the server:** copy `config.example.json` to
+  `config.json` and put your own key in it. Git ignores `config.json`.
