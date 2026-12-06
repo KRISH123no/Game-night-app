@@ -273,7 +273,12 @@
     }
 
     async function streamOpenRouter(promptText, history, systemPrompt, dynPrompt, onChunk) {
-      const API_KEY = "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";
+      // The key is not in this file any more. main.js reads it from config.json,
+      // which git ignores, or from the OPENROUTER_API_KEY environment variable.
+      const API_KEY = await window.electronAPI.getApiKey();
+      if (!API_KEY) {
+        throw new Error("No OpenRouter key. Copy config.example.json to config.json and put your key in it.");
+      }
       const msgs = [{ role: "system", content: systemPrompt }, ...history];
       if (dynPrompt) msgs.push({ role: "system", content: dynPrompt });
       msgs.push({ role: "user", content: promptText });

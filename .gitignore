@@ -1,1 +1,4 @@
 node_modules/
+# Holds the OpenRouter key. Never commit it.
+config.json
+.DS_Store
